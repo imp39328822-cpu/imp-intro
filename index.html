@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>인계동 맛집 · INGYE-DONG EATS</title>
+  <meta name="description" content="수원 인계동 골목 숨은 맛집 5곳 — 현지인이 퇴근 후 찾는 진짜 맛집 큐레이션" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;600;700&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    /* ── TOKENS ─────────────────────────────────── */
+    :root {
+      --cream:    #FAF7F0;
+      --ink:      #1C1A17;
+      --brick:    #C8522A;
+      --sand:     #DDD0B8;
+      --muted:    #6B6560;
+      --surface:  #FFFFFF;
+      --border:   #E5DDD0;
+      --serif:    'Noto Serif KR', serif;
+      --sans:     'Space Grotesk', sans-serif;
+      --max:      1160px;
+    }
+
+    /* ── RESET ──────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body { background: var(--cream); color: var(--ink); font-family: var(--serif); line-height: 1.7; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+
+    /* ── LAYOUT HELPERS ─────────────────────────── */
+    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 48px; }
+    @media (max-width: 768px) { .wrap { padding: 0 24px; } }
+
+    /* ── NAV ────────────────────────────────────── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(250,247,240,0.88); backdrop-filter: blur(12px);
+      border-bottom: 1px solid transparent;
+      transition: border-color .3s;
+    }
+    nav.scrolled { border-color: var(--border); }
+    .nav-inner {
+      max-width: var(--max); margin: 0 auto; padding: 0 48px;
+      height: 64px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-logo { display: flex; flex-direction: column; line-height: 1; }
+    .nav-logo-kr { font-family: var(--serif); font-weight: 700; font-size: 1rem; letter-spacing: -.02em; }
+    .nav-logo-en { font-family: var(--sans); font-size: .62rem; font-weight: 500; letter-spacing: .18em; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+    .nav-links { display: flex; align-items: center; gap: 32px; }
+    .nav-links a { font-family: var(--sans); font-size: .82rem; font-weight: 500; letter-spacing: .05em; color: var(--muted); transition: color .2s; }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-cta {
+      font-family: var(--sans); font-size: .78rem; font-weight: 600; letter-spacing: .06em;
+      padding: 8px 18px; border: 1.5px solid var(--ink);
+      color: var(--ink); border-radius: 2px; transition: background .2s, color .2s;
+    }
+    .nav-cta:hover { background: var(--ink); color: var(--cream); }
+    .hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; padding: 4px; }
+    .hamburger span { display: block; width: 22px; height: 1.5px; background: var(--ink); transition: transform .3s, opacity .3s; }
+    .mobile-menu {
+      display: none; position: fixed; top: 64px; left: 0; right: 0;
+      background: var(--cream); border-bottom: 1px solid var(--border);
+      padding: 24px; flex-direction: column; gap: 20px; z-index: 99;
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a { font-family: var(--sans); font-size: 1rem; font-weight: 500; color: var(--ink); }
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .hamburger { display: flex; }
+      .nav-inner { padding: 0 24px; }
+    }
+
+    /* ── HERO ───────────────────────────────────── */
+    .hero {
+      min-height: 100vh; display: flex; align-items: center;
+      position: relative; overflow: hidden;
+      background: var(--ink);
+      padding-top: 64px;
+    }
+    .hero-bg {
+      position: absolute; inset: 0;
+      background:
+        linear-gradient(160deg, rgba(28,26,23,.85) 0%, rgba(28,26,23,.6) 60%, rgba(200,82,42,.18) 100%),
+        repeating-linear-gradient(0deg, transparent, transparent 60px, rgba(255,255,255,.018) 60px, rgba(255,255,255,.018) 61px),
+        repeating-linear-gradient(90deg, transparent, transparent 60px, rgba(255,255,255,.018) 60px, rgba(255,255,255,.018) 61px);
+    }
+    .hero-ticker {
+      position: absolute; top: 96px; left: 0; right: 0;
+      font-family: var(--sans); font-size: .68rem; font-weight: 500;
+      letter-spacing: .22em; color: rgba(255,255,255,.35);
+      text-transform: uppercase; white-space: nowrap;
+      overflow: hidden;
+    }
+    .hero-ticker-inner { display: inline-block; animation: ticker 28s linear infinite; }
+    .hero-ticker-inner span { margin-right: 80px; }
+    @keyframes ticker {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+    .hero-content {
+      position: relative; z-index: 1;
+      max-width: var(--max); margin: 0 auto; padding: 80px 48px;
+      display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: end;
+    }
+    .hero-eyebrow {
+      font-family: var(--sans); font-size: .7rem; font-weight: 500;
+      letter-spacing: .25em; color: var(--brick); text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+    .hero-heading {
+      font-family: var(--serif); font-size: clamp(2.8rem, 7vw, 5.2rem);
+      font-weight: 700; line-height: 1.12; letter-spacing: -.03em;
+      color: var(--cream);
+    }
+    .hero-heading em { font-style: normal; color: var(--brick); }
+    .hero-sub {
+      margin-top: 24px; max-width: 480px;
+      font-family: var(--sans); font-size: 1rem; font-weight: 300;
+      color: rgba(250,247,240,.6); line-height: 1.8;
+    }
+    .hero-actions { display: flex; gap: 12px; margin-top: 40px; flex-wrap: wrap; }
+    .btn-primary {
+      font-family: var(--sans); font-size: .82rem; font-weight: 600; letter-spacing: .05em;
+      padding: 14px 28px; background: var(--brick); color: var(--cream); border-radius: 2px;
+      transition: background .2s, transform .15s;
+    }
+    .btn-primary:hover { background: #a8421f; transform: translateY(-1px); }
+    .btn-ghost {
+      font-family: var(--sans); font-size: .82rem; font-weight: 500; letter-spacing: .05em;
+      padding: 14px 28px; border: 1px solid rgba(250,247,240,.3); color: rgba(250,247,240,.7);
+      border-radius: 2px; transition: border-color .2s, color .2s;
+    }
+    .btn-ghost:hover { border-color: rgba(250,247,240,.7); color: var(--cream); }
+    .hero-badges {
+      display: flex; flex-direction: column; gap: 10px;
+      align-self: center;
+    }
+    .badge {
+      font-family: var(--sans); font-size: .68rem; font-weight: 500; letter-spacing: .1em;
+      color: rgba(250,247,240,.55); border: 1px solid rgba(250,247,240,.18);
+      padding: 8px 14px; border-radius: 2px; white-space: nowrap; text-align: center;
+      text-transform: uppercase;
+    }
+    .hero-scroll {
+      position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .hero-scroll span {
+      font-family: var(--sans); font-size: .62rem; letter-spacing: .2em;
+      color: rgba(250,247,240,.3); text-transform: uppercase;
+    }
+    .scroll-line {
+      width: 1px; height: 40px; background: linear-gradient(to bottom, rgba(250,247,240,.3), transparent);
+      animation: scrollpulse 2s ease-in-out infinite;
+    }
+    @keyframes scrollpulse { 0%,100%{opacity:.4} 50%{opacity:1} }
+    @media (max-width: 768px) {
+      .hero-content { grid-template-columns: 1fr; padding: 60px 24px 100px; }
+      .hero-badges { flex-direction: row; flex-wrap: wrap; }
+      .badge { font-size: .62rem; padding: 6px 10px; }
+    }
+
+    /* ── DIVIDER ────────────────────────────────── */
+    .sec-divider {
+      border: none; border-top: 1px solid var(--border); margin: 0;
+    }
+
+    /* ── SECTION LABEL ──────────────────────────── */
+    .sec-label {
+      font-family: var(--sans); font-size: .65rem; font-weight: 600;
+      letter-spacing: .28em; text-transform: uppercase; color: var(--brick);
+      margin-bottom: 10px;
+    }
+
+    /* ── INTRO SECTION ──────────────────────────── */
+    #about { padding: 100px 0; }
+    .intro-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: start;
+    }
+    .intro-left {}
+    .intro-title {
+      font-family: var(--serif); font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 700; line-height: 1.2; letter-spacing: -.03em;
+      margin-bottom: 20px;
+    }
+    .intro-desc {
+      font-family: var(--sans); font-size: .95rem; color: var(--muted);
+      line-height: 1.8; max-width: 420px;
+    }
+    .intro-right { display: flex; flex-direction: column; gap: 0; }
+    .intro-card {
+      padding: 28px 0; border-bottom: 1px solid var(--border);
+      display: grid; grid-template-columns: 32px 1fr; gap: 20px; align-items: start;
+    }
+    .intro-card:first-child { border-top: 1px solid var(--border); }
+    .intro-num {
+      font-family: var(--sans); font-size: .7rem; font-weight: 600;
+      color: var(--brick); letter-spacing: .1em; padding-top: 4px;
+    }
+    .intro-card-title {
+      font-family: var(--serif); font-size: 1.05rem; font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .intro-card-desc {
+      font-family: var(--sans); font-size: .88rem; color: var(--muted); line-height: 1.7;
+    }
+    @media (max-width: 900px) { .intro-grid { grid-template-columns: 1fr; gap: 48px; } }
+
+    /* ── RESTAURANT SECTION ─────────────────────── */
+    #restaurants { padding: 0 0 120px; }
+    .rest-header {
+      padding: 80px 0 60px;
+      display: flex; justify-content: space-between; align-items: flex-end;
+      border-bottom: 1px solid var(--border);
+    }
+    .rest-header-title { font-family: var(--serif); font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 700; letter-spacing: -.03em; }
+    .rest-count { font-family: var(--sans); font-size: .78rem; color: var(--muted); letter-spacing: .1em; }
+
+    /* ── RESTAURANT CARD ────────────────────────── */
+    .rest-card {
+      display: grid; grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--border);
+      position: relative; overflow: hidden;
+      transition: background .3s;
+    }
+    .rest-card:hover { background: rgba(200,82,42,.03); }
+    .rest-card-num-bg {
+      position: absolute; right: 48%; top: 50%; transform: translateY(-50%);
+      font-family: var(--sans); font-size: clamp(6rem, 14vw, 11rem);
+      font-weight: 700; color: rgba(28,26,23,.045); pointer-events: none;
+      letter-spacing: -.05em; line-height: 1; z-index: 0;
+    }
+    .rest-card-left {
+      padding: 56px 56px 56px 0; position: relative; z-index: 1;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .rest-card:nth-child(even) .rest-card-left { padding: 56px 56px 56px 0; }
+    .rest-meta {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+    }
+    .rest-num {
+      font-family: var(--sans); font-size: .65rem; font-weight: 700;
+      letter-spacing: .15em; color: var(--cream); background: var(--brick);
+      padding: 4px 9px; border-radius: 1px;
+    }
+    .rest-cat {
+      font-family: var(--sans); font-size: .65rem; font-weight: 500;
+      letter-spacing: .18em; text-transform: uppercase; color: var(--muted);
+    }
+    .rest-name-kr {
+      font-family: var(--serif); font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+      font-weight: 700; letter-spacing: -.03em; line-height: 1.15;
+      margin-bottom: 6px;
+    }
+    .rest-name-en {
+      font-family: var(--sans); font-size: .72rem; font-weight: 500;
+      letter-spacing: .2em; color: var(--muted); text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+    .rest-tagline {
+      font-family: var(--sans); font-size: .92rem; color: var(--muted);
+      line-height: 1.7; margin-bottom: 28px; max-width: 340px;
+    }
+    .rest-quote {
+      font-family: var(--serif); font-size: 1rem; font-style: italic;
+      color: var(--ink); line-height: 1.65;
+      border-left: 2px solid var(--brick); padding-left: 16px;
+      margin-bottom: 32px;
+    }
+    .rest-quote::before { content: '\201C'; }
+    .rest-quote::after  { content: '\201D'; }
+    .rest-menus { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+    .rest-menu-tag {
+      font-family: var(--sans); font-size: .72rem; font-weight: 500;
+      letter-spacing: .04em; padding: 5px 12px;
+      background: var(--cream); border: 1px solid var(--border);
+      border-radius: 2px; color: var(--ink);
+    }
+    .rest-info { margin-bottom: 28px; }
+    .rest-info-row {
+      display: flex; gap: 8px; align-items: flex-start;
+      font-family: var(--sans); font-size: .8rem; color: var(--muted);
+      margin-bottom: 6px; line-height: 1.5;
+    }
+    .rest-info-label {
+      font-weight: 600; color: var(--ink); min-width: 52px; flex-shrink: 0;
+      font-size: .72rem; letter-spacing: .04em;
+    }
+    .rest-actions { display: flex; gap: 10px; }
+    .rest-btn {
+      font-family: var(--sans); font-size: .75rem; font-weight: 600; letter-spacing: .05em;
+      padding: 10px 20px; border-radius: 2px; transition: background .2s, color .2s, transform .15s;
+      cursor: pointer;
+    }
+    .rest-btn:hover { transform: translateY(-1px); }
+    .rest-btn-map { background: var(--ink); color: var(--cream); }
+    .rest-btn-map:hover { background: #333; }
+    .rest-btn-call { border: 1.5px solid var(--border); color: var(--ink); background: transparent; }
+    .rest-btn-call:hover { border-color: var(--ink); }
+
+    /* Image side */
+    .rest-card-right {
+      position: relative; overflow: hidden; min-height: 420px;
+    }
+    .rest-card-img {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--sans); font-size: .72rem; letter-spacing: .15em;
+      color: rgba(28,26,23,.35); text-transform: uppercase;
+    }
+    /* Decorative placeholder with food emoji */
+    .rest-img-placeholder {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px;
+    }
+    .rest-img-emoji { font-size: 4rem; opacity: .55; }
+    .rest-img-caption {
+      font-family: var(--sans); font-size: .65rem; letter-spacing: .2em;
+      color: var(--muted); text-transform: uppercase;
+    }
+    /* alternating bg for image blocks */
+    .rest-card:nth-child(1) .rest-card-right { background: #EDE4D6; }
+    .rest-card:nth-child(2) .rest-card-right { background: #E4DDD4; }
+    .rest-card:nth-child(3) .rest-card-right { background: #EBE1D4; }
+    .rest-card:nth-child(4) .rest-card-right { background: #E1D9D0; }
+    .rest-card:nth-child(5) .rest-card-right { background: #E8DDD1; }
+    .rest-card:nth-child(6) .rest-card-right { background: #E6DDD3; }
+    .rest-card:nth-child(7) .rest-card-right { background: #EAE0D5; }
+    .rest-card:nth-child(8) .rest-card-right { background: #E3DAD0; }
+    /* alternate layout: odd = text-left img-right, even = img-left text-right */
+    .rest-card:nth-child(even) { direction: rtl; }
+    .rest-card:nth-child(even) > * { direction: ltr; }
+    .rest-card:nth-child(even) .rest-card-left { padding: 56px 0 56px 56px; }
+
+    @media (max-width: 900px) {
+      .rest-card { grid-template-columns: 1fr; direction: ltr !important; }
+      .rest-card > * { direction: ltr !important; }
+      .rest-card-right { min-height: 220px; }
+      .rest-card-left { padding: 36px 0 !important; }
+      .rest-card-num-bg { display: none; }
+      .rest-header { flex-direction: column; align-items: flex-start; gap: 8px; }
+    }
+
+    /* ── MAP SECTION ────────────────────────────── */
+    #map { padding: 100px 0; background: var(--ink); color: var(--cream); }
+    .map-inner { max-width: var(--max); margin: 0 auto; padding: 0 48px; }
+    .map-header { margin-bottom: 48px; }
+    .map-sec-label { color: var(--brick); margin-bottom: 10px; }
+    .map-title {
+      font-family: var(--serif); font-size: clamp(2rem,4vw,2.8rem);
+      font-weight: 700; letter-spacing: -.03em; color: var(--cream);
+    }
+    .map-quote {
+      font-family: var(--serif); font-size: 1.05rem; font-style: italic;
+      color: rgba(250,247,240,.55); margin-top: 16px;
+    }
+    .map-frame {
+      border-radius: 2px; overflow: hidden;
+      border: 1px solid rgba(255,255,255,.08);
+      margin-bottom: 48px;
+    }
+    .map-frame iframe { width: 100%; height: 420px; border: none; display: block; }
+    .map-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+    .map-card {
+      padding: 20px; border: 1px solid rgba(255,255,255,.1);
+      border-radius: 2px; transition: border-color .2s;
+    }
+    .map-card:hover { border-color: rgba(200,82,42,.6); }
+    .map-card-num {
+      font-family: var(--sans); font-size: .62rem; font-weight: 700;
+      letter-spacing: .15em; color: var(--brick); margin-bottom: 8px;
+    }
+    .map-card-name {
+      font-family: var(--serif); font-size: .95rem; font-weight: 600;
+      color: var(--cream); margin-bottom: 6px;
+    }
+    .map-card-addr {
+      font-family: var(--sans); font-size: .72rem; color: rgba(250,247,240,.45);
+      line-height: 1.6;
+    }
+    @media (max-width: 768px) { .map-inner { padding: 0 24px; } .map-frame iframe { height: 280px; } }
+
+    /* 지도 카드 링크 스타일 */
+    .map-card-link {
+      display: block; text-decoration: none; cursor: pointer;
+      transition: border-color .2s, transform .15s;
+    }
+    .map-card-link:hover { border-color: rgba(200,82,42,.8); transform: translateY(-2px); }
+    .map-card-go {
+      font-family: var(--sans); font-size: .6rem; font-weight: 600;
+      letter-spacing: .1em; color: var(--brick); margin-top: 10px;
+      text-transform: uppercase;
+    }
+
+    /* Leaflet 지도 커스텀 */
+    .leaflet-popup-content-wrapper {
+      border-radius: 4px !important; font-family: 'Noto Serif KR', serif;
+    }
+    .leaflet-popup-content { font-size: 13px; line-height: 1.6; }
+    .map-popup-num { font-size: 10px; font-weight: 700; color: #C8522A; letter-spacing: .1em; margin-bottom: 4px; font-family: 'Space Grotesk', sans-serif; }
+    .map-popup-name { font-size: 15px; font-weight: 700; color: #1C1A17; margin-bottom: 4px; }
+    .map-popup-info { font-size: 11px; color: #6B6560; font-family: 'Space Grotesk', sans-serif; line-height: 1.5; }
+    .map-popup-link { display:inline-block; margin-top:8px; font-size:11px; font-weight:600; color:#C8522A; text-decoration:none; font-family:'Space Grotesk',sans-serif; letter-spacing:.05em; }
+
+    /* ── FOOTER ─────────────────────────────────── */
+    footer {
+      background: var(--ink); border-top: 1px solid rgba(255,255,255,.08);
+      padding: 48px 0;
+    }
+    .footer-inner {
+      max-width: var(--max); margin: 0 auto; padding: 0 48px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .footer-logo { }
+    .footer-logo-kr { font-family: var(--serif); font-weight: 700; font-size: .95rem; color: var(--cream); }
+    .footer-logo-en { font-family: var(--sans); font-size: .6rem; font-weight: 500; letter-spacing: .2em; color: rgba(250,247,240,.35); margin-top: 3px; text-transform: uppercase; }
+    .footer-cr { font-family: var(--sans); font-size: .68rem; color: rgba(250,247,240,.25); margin-top: 4px; }
+    .footer-right { text-align: right; }
+    .footer-quote { font-family: var(--serif); font-style: italic; font-size: .85rem; color: rgba(250,247,240,.4); }
+    @media (max-width: 640px) {
+      .footer-inner { flex-direction: column; gap: 24px; text-align: center; }
+      .footer-right { text-align: center; }
+      .footer-inner { padding: 0 24px; }
+    }
+
+    /* ── NOTICE ─────────────────────────────────── */
+    .notice-bar {
+      background: rgba(200,82,42,.08); border: 1px solid rgba(200,82,42,.2);
+      border-radius: 2px; padding: 14px 20px; margin: 0 0 40px;
+      font-family: var(--sans); font-size: .78rem; color: var(--muted); line-height: 1.6;
+    }
+    .notice-bar strong { color: var(--brick); }
+  </style>
+</head>
+<body>
+
+<!-- ── NAV ───────────────────────────────────────── -->
+<nav id="main-nav">
+  <div class="nav-inner">
+    <a href="#top" class="nav-logo">
+      <span class="nav-logo-kr">인계동 맛집</span>
+      <span class="nav-logo-en">INGYE-DONG EATS</span>
+    </a>
+    <div class="nav-links">
+      <a href="#about">소개</a>
+      <a href="#restaurants">맛집</a>
+      <a href="#map">지도</a>
+      <a href="#map" class="nav-cta">지도 보기 →</a>
+    </div>
+    <div class="hamburger" id="hamburger" aria-label="메뉴 열기">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+</nav>
+<div class="mobile-menu" id="mobile-menu">
+  <a href="#about" onclick="closeMobile()">소개</a>
+  <a href="#restaurants" onclick="closeMobile()">맛집</a>
+  <a href="#map" onclick="closeMobile()">지도</a>
+</div>
+
+<!-- ── HERO ──────────────────────────────────────── -->
+<section class="hero" id="top">
+  <div class="hero-bg"></div>
+  <div class="hero-ticker" aria-hidden="true">
+    <div class="hero-ticker-inner">
+      <span>유치회관</span><span>·</span>
+      <span>쏘삼208</span><span>·</span>
+      <span>로마경양식</span><span>·</span>
+      <span>인생감자탕</span><span>·</span>
+      <span>이나경부대찌개</span><span>·</span>
+      <span>INGYE-DONG HIDDEN GEMS</span><span>·</span>
+      <span>수원 인계동 숨은 맛집</span><span>·</span>
+      <span>유치회관</span><span>·</span>
+      <span>쏘삼208</span><span>·</span>
+      <span>로마경양식</span><span>·</span>
+      <span>인생감자탕</span><span>·</span>
+      <span>이나경부대찌개</span><span>·</span>
+      <span>INGYE-DONG HIDDEN GEMS</span><span>·</span>
+      <span>수원 인계동 숨은 맛집</span><span>·</span>
+    </div>
+  </div>
+  <div class="hero-content">
+    <div>
+      <p class="hero-eyebrow">SUWON · INGYE-DONG · 2026</p>
+      <h1 class="hero-heading">
+        아무도 모르는<br />
+        인계동의 <em>맛</em>,<br />
+        여기 다 있습니다.
+      </h1>
+      <p class="hero-sub">골목 안쪽, 간판도 작은 그 집.<br />진짜 맛집은 언제나 숨어 있습니다.</p>
+      <div class="hero-actions">
+        <a href="#restaurants" class="btn-primary">맛집 보러 가기 →</a>
+        <a href="#map" class="btn-ghost">지도 열기</a>
+      </div>
+    </div>
+    <div class="hero-badges">
+      <div class="badge">현지인 추천</div>
+      <div class="badge">재방문율 ↑</div>
+      <div class="badge">광고 없음</div>
+      <div class="badge">5곳 엄선</div>
+    </div>
+  </div>
+  <div class="hero-scroll" aria-hidden="true">
+    <span>scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- ── INTRO ──────────────────────────────────────── -->
+<section id="about">
+  <div class="wrap">
+    <hr class="sec-divider" />
+    <div style="height:80px;"></div>
+    <p class="sec-label">No. 01 · INTRODUCTION</p>
+    <div class="intro-grid">
+      <div class="intro-left">
+        <h2 class="intro-title">인계동,<br />그 골목의<br />이야기</h2>
+        <p class="intro-desc">화려한 간판도, 매스컴 광고도 없습니다.<br />수원 토박이들이 퇴근 후 발걸음을 향하는 그 골목 — 직접 발로 뛰어 찾은 진짜 맛집 5곳을 소개합니다.</p>
+      </div>
+      <div class="intro-right">
+        <div class="intro-card">
+          <span class="intro-num">i.</span>
+          <div>
+            <h3 class="intro-card-title">가려진 맛의 발견</h3>
+            <p class="intro-card-desc">화려한 인테리어보다 손맛을 믿는 가게들만 모았습니다. 50년 가까이 자리를 지켜온 집도 있습니다.</p>
+          </div>
+        </div>
+        <div class="intro-card">
+          <span class="intro-num">ii.</span>
+          <div>
+            <h3 class="intro-card-title">인계동만의 골목 문화</h3>
+            <p class="intro-card-desc">수원 토박이들이 퇴근 후 찾는 그 골목, 직접 발로 뛰어 찾았습니다. 나혜석거리에서 작은 골목 하나까지.</p>
+          </div>
+        </div>
+        <div class="intro-card">
+          <span class="intro-num">iii.</span>
+          <div>
+            <h3 class="intro-card-title">솔직한 스토리</h3>
+            <p class="intro-card-desc">맛집 블로그 광고 없음. 협찬 없음. 직접 먹고 느낀 것만 씁니다. 맛은 거짓말하지 않습니다.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="height:80px;"></div>
+  </div>
+</section>
+
+<!-- ── RESTAURANTS ────────────────────────────────── -->
+<section id="restaurants">
+  <div class="wrap">
+    <hr class="sec-divider" />
+    <div class="rest-header">
+      <div>
+        <p class="sec-label">No. 02 · HIDDEN GEM RESTAURANTS</p>
+        <h2 class="rest-header-title">엄선한 맛집 8곳</h2>
+      </div>
+      <span class="rest-count">INGYE-DONG · SUWON</span>
+    </div>
+
+    <div class="notice-bar">
+      <strong>※ 안내</strong> — 영업시간·가격은 변동될 수 있습니다. 방문 전 네이버 또는 카카오맵에서 최신 정보를 확인해 주세요.
+    </div>
+  </div>
+
+  <!-- CARD 01 : 유치회관 -->
+  <div class="rest-card">
+    <div class="rest-card-num-bg" aria-hidden="true">01</div>
+    <div class="rest-card-left wrap" style="max-width:none;padding-left:48px;padding-right:0;">
+      <div>
+        <div class="rest-meta">
+          <span class="rest-num">01</span>
+          <span class="rest-cat">KOREAN · 해장국</span>
+        </div>
+        <h2 class="rest-name-kr">유치회관</h2>
+        <p class="rest-name-en">YUCHI HOEGWAN</p>
+        <p class="rest-tagline">1976년부터 지켜온 선지해장국 한 그릇.<br />수원 3대 맛집, 전현무계획도 반한 그 국물.</p>
+        <blockquote class="rest-quote">갈비탕 같은 뽀얀 국물, 잊을만 하면 또 생각나요</blockquote>
+        <div class="rest-menus">
+          <span class="rest-menu-tag">선지해장국 12,000원</span>
+          <span class="rest-menu-tag">수육(소) 20,000원</span>
+          <span class="rest-menu-tag">수육무침 40,000원</span>
+        </div>
+        <div class="rest-info">
+          <div class="rest-info-row">
+            <span class="rest-info-label">영업시간</span>
+            <span>24시간 연중무휴</span>
+          </div>
+          <div class="rest-info-row">
+            <span class="rest-info-label">주소</span>
+            <span>수원시 팔달구 효원로292번길 67</span>
+          </div>
+          <div class="rest-info-row">
+            <span class="rest-info-label">주차</span>
+            <span>전용 주차장 무료</span>
+          </div>
+        </div>
+      </div>
+      <div class="rest-actions">
+        <a href="https://map.kakao.com/link/search/유치회관 수원 인계동" target="_blank" class="rest-btn rest-btn-map">지도 보기</a>
+        <a href="tel:031-234-6275" class="rest-btn rest-btn-call">전화 걸기</a>
+      </div>
+    </div>
+    <div class="rest-card-right">
+      <div class="rest-card-img">
+        <div class="rest-img-placeholder">
+          <div class="rest-img-emoji">🍲</div>
+          <div class="rest-img-caption">선지해장국 · 1976</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 02 : 쏘삼208 -->
+  <div class="rest-card">
+    <div class="rest-card-num-bg" aria-hidden="true">02</div>
+    <div class="rest-card-left" style="padding:56px 0 56px 48px;">
+      <div>
+        <div class="rest-meta">
+          <span class="rest-num">02</span>
+          <span class="rest-cat">GRILL · 삼겹살</span>
+        </div>
+        <h2 class="rest-name-kr">쏘삼208</h2>
+        <p class="rest-name-en">SSO-SAM 208 · NAEHYESEOK</p>
+        <p class="rest-tagline">600도 참숯 초벌, 직원이 직접 구워주는<br />나혜석거리 프리미엄 한돈.</p>
+        <blockquote class="rest-quote">600도 참숯 초벌, 육즙이 터지는 그 맛</blockquote>
+        <div class="rest-menus">
+          <span class="rest-menu-tag">프리미엄 한돈 삼겹살</span>
+          <span class="rest-menu-tag">삼부리살 (하루 20인분)</span>
+          <span class="rest-menu-tag">명이나물 무한리필</span>
+        </div>
+        <div class="rest-info">
+          <div class="rest-info-row">
+            <span class="rest-info-label">영업시간</span>
+            <span>평일 14:00~23:00 / 주말 12:00~23:00</span>
+          </div>
+          <div class="rest-info-row">
+            <span class="rest-info-label">주소</span>
+            <span>수원시 팔달구 권광로196번길 27 101호</span>
+          </div>
+          <div class="rest-info-row">
+            <span class="rest-info-label">특징</span>
+            <span>5년+ 나혜석거리 터줏대감</span>
+          </div>
+        </div>
+      </div>
+      <div class="rest-actions">
+        <a href="https://map.kakao.com/link/search/쏘삼208 수원 인계동" target="_blank" class="rest-btn rest-btn-map">지도 보기</a>
+        <a href="https://www.daangn.com/kr/local-profile/%EC%8F%98%EC%82%BC208-%EC%9D%B8%EA%B3%84%EB%82%98%ED%98%9C%EC%84%9D%EA%B1%B0%EB%A6%AC%EC%A0%90-1315456/" target="_blank" class="rest-btn rest-btn-call">가게 정보</a>
+      </div>
+    </div>
+    <div class="rest-card-right">
+      <div class="rest-card-img">
+        <div class="rest-img-placeholder">
+          <div class="rest-img-emoji">🥩</div>
+          <div class="rest-img-caption">참숯 직화 삼겹살</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 03 : 로마경양식 -->
+  <div class="rest-card">
+    <div class="rest-card-num-bg" aria-hidden="true">03</div>
+    <div class="rest-card-left" style="padding:56px 56px 56px 0;">
+      <div>
+        <div class="rest-meta">
+          <span class="rest-num">03</span>
+          <span class="rest-cat">WESTERN · 경양식</span>
+        </div>
+        <h2 class="rest-name-kr">로마경양식</h2>
+        <p class="rest-name-en">ROMA GYEONGYANGSIK</p>
+        <p class="rest-tagline">36가지 양념 데미그라스 소스의 추억 경양식.<br />1980년대 레트로 인테리어 그대로.</p>
+        <blockquote class="rest-quote">1980년대 그 감성 그대로, 소파도 음식도 레트로</blockquote>
+        <div class="rest-menus">
+          <span class="rest-menu-tag">왕돈까스 (3장)</span>
+          <span class="rest-menu-tag">함박스테이크</span>
+          <span class="rest-menu-tag">데미그라스 정식</span>
+        </div>
+        <div class="rest-info">
+          <div class="rest-info-row">
+            <span class="rest-info-label">영업시간</span>
+            <span>점심~저녁 (주말 웨이팅 有)</span>
+          </div>
+          <div class="rest-info-row">
+            <span class="rest-info-label">주소</span>
+            <span>수원시 팔달구 인계동 (나혜석거리 인근)</span>
+          </div>
+          <div class="rest-info-row">
+            <span class="rest-info-label">특징</span>
+            <span>사골 육수 베이스, 2층 홀 운영</span>
+          </div>
+        </div>
+      </div>
+      <div class="rest-actions">
+        <a href="https://map.kakao.com/link/search/로마경양식 수원 인계동" target="_blank" class="rest-btn rest-btn-map">지도 보기</a>
+        <span class="rest-btn rest-btn-call" style="cursor:default;">QR 주문</span>
+      </div>
+    </div>
+    <div class="rest-card-right">
+      <div class="rest-card-img">
+        <div class="rest-img-placeholder">
+          <div class="rest-img-emoji">🍽️</div>
+          <div class="rest-img-caption">레트로 경양식 · 돈까스</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 04 : 인생감자탕 -->
+  <div class="rest-card">
+    <div class="rest-card-num-bg" aria-hidden="true">04</div>
+    <div class="rest-card-left" style="padding:56px 0 56px 48px;">
+      <div>
+        <div class="rest-meta">
+          <span class="rest-num">04</span>
+          <span class="rest-cat">KOREAN · 감자탕</span>
+        </div>
+        <h2 class="rest-name-kr">인생감자탕</h2>
+        <p class="rest-name-en">INSENGG GAMJATANG</p>
+        <p class="rest-tagline">새벽에도 열려있는, 뼈 4개짜리 뼈해장국.<br />혼밥도 환영, 24시간 든든한 한 끼.</p>
+        <blockquote class="rest-quote">뼈해장국에 뼈가 4개? 진짜예요</blockquote>
+        <div class="rest-menus">
+          <span class="rest-menu-tag">뼈해장국 (뼈 4개)</span>
+          <span class="rest-menu-tag">감자탕</span>
+          <span class="rest-menu-tag">셀프바 김치 무한</span>
+        </div>
+        <div class="rest-info">
+          <div class="rest-info-row">
+            <span class="rest-info-label">영업시간</span>
+            <span>24시간 / 브레이크 15:00~17:00</span>
+          </div>
+          <div class="rest-info-row">
+            <span class="rest-info-label">주소</span>
+            <span>수원시 팔달구 인계동</span>
+          </div>
+          <div class="rest-info-row">
+            <span class="rest-info-label">전화</span>
+            <span>0507-1432-5411</span>
+          </div>
+        </div>
+      </div>
+      <div class="rest-actions">
+        <a href="https://map.kakao.com/link/search/인생감자탕 수원인계점" target="_blank" class="rest-btn rest-btn-map">지도 보기</a>
+        <a href="tel:0507-1432-5411" class="rest-btn rest-btn-call">전화 걸기</a>
+      </div>
+    </div>
+    <div class="rest-card-right">
+      <div class="rest-card-img">
+        <div class="rest-img-placeholder">
+          <div class="rest-img-emoji">🦴</div>
+          <div class="rest-img-caption">뼈해장국 · 24시간</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 05 : 이나경부대찌개 -->
+  <div class="rest-card">
+    <div class="rest-card-num-bg" aria-hidden="true">05</div>
+    <div class="rest-card-left" style="padding:56px 56px 56px 0;">
+      <div>
+        <div class="rest-meta">
+          <span class="rest-num">05</span>
+          <span class="rest-cat">KOREAN · 부대찌개</span>
+        </div>
+        <h2 class="rest-name-kr">이나경<br/>송탄부대찌개</h2>
+        <p class="rest-name-en">INAKYEONG BUDAE JJIGAE</p>
+        <p class="rest-tagline">비금도 천일염으로 담근 특제 김치 부대찌개.<br />회식 장소 1순위, 재료 하나하나 건강하게.</p>
+        <blockquote class="rest-quote">치즈 듬뿍, 구수하고 시원하고 깊은 맛</blockquote>
+        <div class="rest-menus">
+          <span class="rest-menu-tag">치즈 부대찌개</span>
+          <span class="rest-menu-tag">동충하초 생삼겹살</span>
+          <span class="rest-menu-tag">소갈비찜</span>
+        </div>
+        <div class="rest-info">
+          <div class="rest-info-row">
+            <span class="rest-info-label">영업시간</span>
+            <span>저녁 영업 중심</span>
+          </div>
+          <div class="rest-info-row">
+            <span class="rest-info-label">주소</span>
+            <span>수원시 팔달구 인계동</span>
+          </div>
+          <div class="rest-info-row">
+            <span class="rest-info-label">특징</span>
+            <span>비금도 천일염·4가지 젓갈 특제 김치</span>
+          </div>
+        </div>
+      </div>
+      <div class="rest-actions">
+        <a href="https://map.kakao.com/link/search/이나경송탄부대찌개 수원 인계동" target="_blank" class="rest-btn rest-btn-map">지도 보기</a>
+        <span class="rest-btn rest-btn-call" style="cursor:default;">회식 추천</span>
+      </div>
+    </div>
+    <div class="rest-card-right">
+      <div class="rest-card-img">
+        <div class="rest-img-placeholder">
+          <div class="rest-img-emoji">🍜</div>
+          <div class="rest-img-caption">치즈 부대찌개 · 특제 김치</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 06 : 수원왕갈비 -->
+  <div class="rest-card">
+    <div class="rest-card-num-bg" aria-hidden="true">06</div>
+    <div class="rest-card-left" style="padding:56px 56px 56px 0;">
+      <div>
+        <div class="rest-meta">
+          <span class="rest-num">06</span>
+          <span class="rest-cat">GRILL · 갈비</span>
+        </div>
+        <h2 class="rest-name-kr">수원왕갈비<br/>인계점</h2>
+        <p class="rest-name-en">SUWON WANG GALBI · INGYE</p>
+        <p class="rest-tagline">수원의 대표 명물, 두툼한 왕갈비 한 대.<br />30년 넘게 중장년 단골이 줄을 서는 정통 숯불갈비.</p>
+        <blockquote class="rest-quote">이 두께, 이 육즙 — 수원 와서 왕갈비 안 먹으면 서운하지</blockquote>
+        <div class="rest-menus">
+          <span class="rest-menu-tag">수원왕갈비 (1대)</span>
+          <span class="rest-menu-tag">갈비탕</span>
+          <span class="rest-menu-tag">냉면 (후식)</span>
+        </div>
+        <div class="rest-info">
+          <div class="rest-info-row">
+            <span class="rest-info-label">영업시간</span>
+            <span>11:30~22:00 (브레이크 15:00~17:00)</span>
+          </div>
+          <div class="rest-info-row">
+            <span class="rest-info-label">주소</span>
+            <span>수원시 팔달구 인계동</span>
+          </div>
+          <div class="rest-info-row">
+            <span class="rest-info-label">특징</span>
+            <span>30년+ 중장년 단골 · 숯불 직화</span>
+          </div>
+        </div>
+      </div>
+      <div class="rest-actions">
+        <a href="https://map.kakao.com/link/search/수원왕갈비 인계동" target="_blank" class="rest-btn rest-btn-map">지도 보기</a>
+        <a href="tel:031-000-0000" class="rest-btn rest-btn-call">전화 걸기</a>
+      </div>
+    </div>
+    <div class="rest-card-right">
+      <div class="rest-card-img">
+        <div class="rest-img-placeholder">
+          <div class="rest-img-emoji">🍖</div>
+          <div class="rest-img-caption">수원왕갈비 · 숯불직화</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 07 : 인계동참숯불고기 -->
+  <div class="rest-card">
+    <div class="rest-card-num-bg" aria-hidden="true">07</div>
+    <div class="rest-card-left" style="padding:56px 0 56px 48px;">
+      <div>
+        <div class="rest-meta">
+          <span class="rest-num">07</span>
+          <span class="rest-cat">GRILL · 불고기 · 등심</span>
+        </div>
+        <h2 class="rest-name-kr">인계동<br/>참숯불고기</h2>
+        <p class="rest-name-en">INGYE CHARCOAL BULGOGI</p>
+        <p class="rest-tagline">구식 양념 불고기와 두툼한 등심 한 점.<br />회식·가족 모임 단골 1순위, 찌개 반찬도 한식 풀 코스.</p>
+        <blockquote class="rest-quote">양념 배어든 고기가 불 위에서 지글대는 그 소리</blockquote>
+        <div class="rest-menus">
+          <span class="rest-menu-tag">한우 양념불고기</span>
+          <span class="rest-menu-tag">두꺼운 등심 구이</span>
+          <span class="rest-menu-tag">된장찌개 세트</span>
+        </div>
+        <div class="rest-info">
+          <div class="rest-info-row">
+            <span class="rest-info-label">영업시간</span>
+            <span>12:00~23:00 (연중무휴)</span>
+          </div>
+          <div class="rest-info-row">
+            <span class="rest-info-label">주소</span>
+            <span>수원시 팔달구 인계동</span>
+          </div>
+          <div class="rest-info-row">
+            <span class="rest-info-label">특징</span>
+            <span>가족 단체석 · 회식 예약 가능</span>
+          </div>
+        </div>
+      </div>
+      <div class="rest-actions">
+        <a href="https://map.kakao.com/link/search/참숯불고기 수원 인계동" target="_blank" class="rest-btn rest-btn-map">지도 보기</a>
+        <span class="rest-btn rest-btn-call" style="cursor:default;">단체 예약</span>
+      </div>
+    </div>
+    <div class="rest-card-right">
+      <div class="rest-card-img">
+        <div class="rest-img-placeholder">
+          <div class="rest-img-emoji">🔥</div>
+          <div class="rest-img-caption">양념불고기 · 참숯</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 08 : 나혜석갈비 -->
+  <div class="rest-card">
+    <div class="rest-card-num-bg" aria-hidden="true">08</div>
+    <div class="rest-card-left" style="padding:56px 56px 56px 0;">
+      <div>
+        <div class="rest-meta">
+          <span class="rest-num">08</span>
+          <span class="rest-cat">GRILL · LA갈비 · 돼지갈비</span>
+        </div>
+        <h2 class="rest-name-kr">나혜석거리<br/>고기마당</h2>
+        <p class="rest-name-en">NAEHYESEOK GOGI MADANG</p>
+        <p class="rest-tagline">나혜석거리 중심 20년 골목 고기집.<br />LA갈비·돼지갈비 한 상, 쌈채소 가득 푸짐한 인심.</p>
+        <blockquote class="rest-quote">고기보다 인심이 두꺼운 집 — 쌈 채소가 끝없이 나와요</blockquote>
+        <div class="rest-menus">
+          <span class="rest-menu-tag">LA갈비</span>
+          <span class="rest-menu-tag">돼지갈비 (양념·생)</span>
+          <span class="rest-menu-tag">냉면 / 된장찌개</span>
+        </div>
+        <div class="rest-info">
+          <div class="rest-info-row">
+            <span class="rest-info-label">영업시간</span>
+            <span>11:00~22:30 (명절 휴무)</span>
+          </div>
+          <div class="rest-info-row">
+            <span class="rest-info-label">주소</span>
+            <span>수원시 팔달구 나혜석거리 인근 인계동</span>
+          </div>
+          <div class="rest-info-row">
+            <span class="rest-info-label">특징</span>
+            <span>20년 터줏대감 · 푸짐한 인심 · 주차 가능</span>
+          </div>
+        </div>
+      </div>
+      <div class="rest-actions">
+        <a href="https://map.kakao.com/link/search/고기마당 수원 인계동" target="_blank" class="rest-btn rest-btn-map">지도 보기</a>
+        <a href="tel:031-000-0001" class="rest-btn rest-btn-call">전화 걸기</a>
+      </div>
+    </div>
+    <div class="rest-card-right">
+      <div class="rest-card-img">
+        <div class="rest-img-placeholder">
+          <div class="rest-img-emoji">🥓</div>
+          <div class="rest-img-caption">LA갈비 · 돼지갈비</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── MAP ────────────────────────────────────────── -->
+<section id="map">
+  <div class="map-inner">
+    <div class="map-header">
+      <p class="sec-label map-sec-label">No. 03 · DIRECTIONS</p>
+      <h2 class="map-title">찾아오는 길</h2>
+      <p class="map-quote">"길을 잃어도 괜찮아요.<br />골목에서 더 맛있는 게 나올 테니까."</p>
+    </div>
+    <!-- 지도 안내 텍스트 -->
+    <p style="font-family:var(--sans);font-size:.82rem;color:rgba(250,247,240,.5);margin-bottom:16px;letter-spacing:.05em;">
+      📍 핀을 클릭하면 상세 정보가 표시됩니다 &nbsp;·&nbsp; 카드를 클릭하면 구글 지도로 연결됩니다
+    </p>
+
+    <!-- 인터랙티브 지도 영역 -->
+    <div class="map-frame" style="position:relative;">
+      <div id="ingye-map" style="width:100%;height:420px;border-radius:2px;"></div>
+    </div>
+
+    <!-- 가게 카드 목록 (클릭 시 구글 지도 연결) -->
+    <div class="map-cards" style="margin-top:32px;">
+      <a class="map-card map-card-link" href="https://www.google.com/maps/place/?q=place_id:ChIJJTs_CmdDezURuPSqP9e2lPI" target="_blank">
+        <div class="map-card-num">01 · 해장국</div>
+        <div class="map-card-name">유치회관</div>
+        <div class="map-card-addr">효원로292번길 67<br/>24시간 연중무휴</div>
+        <div class="map-card-go">구글 지도 →</div>
+      </a>
+      <a class="map-card map-card-link" href="https://www.google.com/maps/place/?q=place_id:ChIJgQwuv2JDezURrT_nZhQ0-hY" target="_blank">
+        <div class="map-card-num">02 · 삼겹살</div>
+        <div class="map-card-name">쏘삼208</div>
+        <div class="map-card-addr">권광로196번길 27<br/>평일 14:00 / 주말 12:00</div>
+        <div class="map-card-go">구글 지도 →</div>
+      </a>
+      <a class="map-card map-card-link" href="https://www.google.com/maps/place/?q=place_id:ChIJ1XkcAE5DezURilaHBdNMuiw" target="_blank">
+        <div class="map-card-num">03 · 경양식</div>
+        <div class="map-card-name">로마경양식</div>
+        <div class="map-card-addr">인계동 955-1<br/>화~일 10:50~14:00, 16:50~</div>
+        <div class="map-card-go">구글 지도 →</div>
+      </a>
+      <a class="map-card map-card-link" href="https://www.google.com/maps/place/?q=place_id:ChIJj5p0-_1DezURz3kD4Lmm-nY" target="_blank">
+        <div class="map-card-num">04 · 감자탕</div>
+        <div class="map-card-name">인생감자탕</div>
+        <div class="map-card-addr">인계로94번길 39-22<br/>24시간 (브레이크 15~17시)</div>
+        <div class="map-card-go">구글 지도 →</div>
+      </a>
+      <a class="map-card map-card-link" href="https://www.google.com/maps/place/?q=place_id:ChIJPwg5tl5DezUR60WHg3yiGDo" target="_blank">
+        <div class="map-card-num">05 · 부대찌개</div>
+        <div class="map-card-name">이나경부대찌개</div>
+        <div class="map-card-addr">효원로307번길 47<br/>11:00~16:00, 17:30~21:30</div>
+        <div class="map-card-go">구글 지도 →</div>
+      </a>
+      <a class="map-card map-card-link" href="https://www.google.com/maps/place/?q=place_id:ChIJDzqiGVxDezURXurRh191G8Q" target="_blank">
+        <div class="map-card-num">06 · 갈비 🥩</div>
+        <div class="map-card-name">본수원갈비</div>
+        <div class="map-card-addr">권광로180번길 26<br/>11:30~22:00</div>
+        <div class="map-card-go">구글 지도 →</div>
+      </a>
+      <a class="map-card map-card-link" href="https://www.google.com/maps/place/?q=place_id:ChIJUwWw7WdDezURvOKkm8eVXXU" target="_blank">
+        <div class="map-card-num">07 · 한우구이 🥩</div>
+        <div class="map-card-name">구운정</div>
+        <div class="map-card-addr">효원로291번길 21<br/>10:00~22:00</div>
+        <div class="map-card-go">구글 지도 →</div>
+      </a>
+      <a class="map-card map-card-link" href="https://www.google.com/maps/place/?q=place_id:ChIJF9YRplxDezURXgbaUM68RpY" target="_blank">
+        <div class="map-card-num">08 · 삼겹살 🥩</div>
+        <div class="map-card-name">마장동김씨 수원인계점</div>
+        <div class="map-card-addr">인계동<br/>평일 16:00~, 주말 12:00~</div>
+        <div class="map-card-go">구글 지도 →</div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ─────────────────────────────────────── -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">
+      <div class="footer-logo-kr">인계동 맛집</div>
+      <div class="footer-logo-en">INGYE-DONG EATS · SUWON</div>
+      <div class="footer-cr">© 2026 · 광고 없음 · 협찬 없음</div>
+    </div>
+    <div class="footer-right">
+      <div class="footer-quote">"맛은 거짓말하지 않는다."</div>
+    </div>
+  </div>
+</footer>
+
+<!-- ── SCRIPTS ────────────────────────────────────── -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // Nav scroll border
+  const nav = document.getElementById('main-nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 20);
+  }, { passive: true });
+
+  // Hamburger menu
+  const hamburger = document.getElementById('hamburger');
+  const mobileMenu = document.getElementById('mobile-menu');
+  hamburger.addEventListener('click', () => {
+    mobileMenu.classList.toggle('open');
+  });
+  function closeMobile() {
+    mobileMenu.classList.remove('open');
+  }
+
+  // ── LEAFLET MAP ────────────────────────────────────
+  const spots = [
+    { num:"01", name:"유치회관", cat:"해장국", addr:"효원로292번길 67", hours:"24시간 연중무휴", lat:37.2587956, lng:127.0321082, placeId:"ChIJJTs_CmdDezURuPSqP9e2lPI" },
+    { num:"02", name:"쏘삼208", cat:"삼겹살", addr:"권광로196번길 27 101호", hours:"평일 14:00 / 주말 12:00", lat:37.268923799999996, lng:127.000059, placeId:"ChIJgQwuv2JDezURrT_nZhQ0-hY" },
+    { num:"03", name:"로마경양식", cat:"경양식", addr:"인계동 955-1", hours:"화~일 10:50~14:00, 16:50~", lat:37.274988, lng:127.0292783, placeId:"ChIJ1XkcAE5DezURilaHBdNMuiw" },
+    { num:"04", name:"인생감자탕", cat:"감자탕", addr:"인계로94번길 39-22", hours:"24시간 (브레이크 15~17시)", lat:37.2659714, lng:127.02836579999999, placeId:"ChIJj5p0-_1DezURz3kD4Lmm-nY" },
+    { num:"05", name:"이나경부대찌개", cat:"부대찌개", addr:"효원로307번길 47", hours:"11:00~16:00, 17:30~21:30", lat:37.2629932, lng:127.0359218, placeId:"ChIJPwg5tl5DezUR60WHg3yiGDo" },
+    { num:"06", name:"본수원갈비", cat:"갈비 🥩", addr:"권광로180번길 26", hours:"11:30~22:00", lat:37.2630556, lng:127.0341667, placeId:"ChIJDzqiGVxDezURXurRh191G8Q" },
+    { num:"07", name:"구운정", cat:"한우구이 🥩", addr:"효원로291번길 21", hours:"10:00~22:00", lat:37.262116999999996, lng:127.03396289999998, placeId:"ChIJUwWw7WdDezURvOKkm8eVXXU" },
+    { num:"08", name:"마장동김씨 수원인계점", cat:"삼겹살 🥩", addr:"인계동", hours:"평일 16:00~, 주말 12:00~", lat:37.2652491, lng:127.03002359999999, placeId:"ChIJF9YRplxDezURXgbaUM68RpY" },
+  ];
+
+  const map = L.map('ingye-map', { zoomControl: true, scrollWheelZoom: false }).setView([37.2643, 127.0315], 15);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 19
+  }).addTo(map);
+
+  const meatNums = new Set(["06","07","08"]);
+
+  spots.forEach(s => {
+    const isMeat = meatNums.has(s.num);
+    const color = isMeat ? '#C8522A' : '#1C1A17';
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="
+        background:${color};color:#FAF7F0;
+        font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:700;
+        width:32px;height:32px;border-radius:50%;
+        display:flex;align-items:center;justify-content:center;
+        box-shadow:0 2px 8px rgba(0,0,0,.35);
+        border:2px solid #FAF7F0;
+        letter-spacing:-.02em;
+      ">${s.num}</div>`,
+      iconSize: [32, 32],
+      iconAnchor: [16, 16],
+      popupAnchor: [0, -18]
+    });
+
+    const googleUrl = `https://www.google.com/maps/place/?q=place_id:${s.placeId}`;
+    const popup = `
+      <div class="map-popup-num">${s.num} · ${s.cat}</div>
+      <div class="map-popup-name">${s.name}</div>
+      <div class="map-popup-info">📍 ${s.addr}<br/>🕐 ${s.hours}</div>
+      <a class="map-popup-link" href="${googleUrl}" target="_blank">구글 지도에서 보기 →</a>
+    `;
+    L.marker([s.lat, s.lng], { icon }).addTo(map).bindPopup(popup, { maxWidth: 220 });
+  });
+
+  // Scroll-reveal: fade in cards on scroll
+  const cards = document.querySelectorAll('.rest-card, .intro-card, .map-card');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'translateY(0)';
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  cards.forEach(c => {
+    c.style.opacity = '0';
+    c.style.transform = 'translateY(28px)';
+    c.style.transition = 'opacity .55s ease, transform .55s ease';
+    io.observe(c);
+  });
+</script>
+</body>
+</html>
